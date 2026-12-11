@@ -3,7 +3,8 @@ name: Build KingsCrown
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
 
 jobs:
   build:
@@ -20,14 +21,17 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Build plugin
+      - name: Build plugin with retries
+        shell: bash
         run: |
-  for i in 1 2 3 4 5; do
-    mvn --batch-mode clean package && exit 0
-    echo "Build failed. Retrying in 20 seconds..."
-    sleep 20
-  done
-  exit 1
+          for i in 1 2 3 4 5; do
+            if mvn --batch-mode clean package; then
+              exit 0
+            fi
+            echo "Retrying in 20 seconds..."
+            sleep 20
+          done
+          exit 1
 
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
